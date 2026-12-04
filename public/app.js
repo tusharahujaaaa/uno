@@ -89,7 +89,8 @@ const openGroups = new Set(['Stacking', 'Winning']);
 
 // ---------------- networking ----------------
 function connect() {
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  const srv = (window.UNO_SERVER || '').replace(/\/+$/, '');
+  ws = new WebSocket(srv ? srv.replace(/^http/, 'ws') : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
   ws.onopen = () => { $('#conn').classList.add('hidden'); if (session) send({ t: 'rejoin', code: session.code, token: session.token }); };
   ws.onclose = () => { $('#conn').classList.remove('hidden'); setTimeout(connect, 1500); };
   ws.onmessage = (e) => {

@@ -14,6 +14,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (url === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' }); return res.end('ok'); }
   if (url === '/') url = '/index.html';
   const file = path.normalize(path.join(PUB, url));
   if (!file.startsWith(PUB)) { res.writeHead(403); return res.end('Forbidden'); }
@@ -26,6 +27,8 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server });
 wss.on('error', () => {}); // port errors are handled in start()
+// keep connections alive through proxies (Render closes idle sockets)
+setInterval(() => { for (const c of wss.clients) { try { c.ping(); } catch (e) { /* ignore */ } } }, 25000);
 const rooms = new Map();
 const uid = () => crypto.randomBytes(4).toString('hex');
 const cleanName = (s) => String(s || '').replace(/[<>&"']/g, '').trim().slice(0, 16) || 'Player';

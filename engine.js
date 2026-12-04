@@ -668,7 +668,7 @@ class Game {
 
   doUno(pi) {
     const p = this.players[pi];
-    if (p.hand.length === 1 && !p.called) { p.called = true; this.say(`${p.name}: UNO!`); return this.fin(); }
+    if (p.hand.length === 1 && !p.called) { p.called = true; this.vuln = this.vuln.filter((i) => i !== pi); this.say(`${p.name}: UNO!`); return this.fin(); }
     const victims = this.vuln.filter((i) => i !== pi && this.players[i].hand.length === 1 && !this.players[i].called);
     if (victims.length) {
       for (const v of victims) {
@@ -762,7 +762,7 @@ class Game {
       drew: mine ? this.drew : null,
       colors: this.colors(),
       sevenZero: this.rules.sevenZero,
-      vulnerable: this.vuln.filter((i) => i !== pi),
+      vulnerable: this.vuln.filter((i) => i !== pi && this.players[i].hand.length === 1 && !this.players[i].called),
       log: this.log.slice(-40), logN: this.logCount || 0, lastPlay: this.lastPlay || null,
       summary: this.summary,
       gameWinner: this.gameWinner,
