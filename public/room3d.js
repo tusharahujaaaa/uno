@@ -656,6 +656,7 @@ function update(G) {
 // ---------------------------------------------------------------- frame loop
 const _v = new THREE.Vector3();
 function placePlates() {
+  return; // name plates are laid out as a top row by CSS, away from the players
   const w = innerWidth, h = innerHeight;
   document.querySelectorAll('.plate').forEach((el) => {
     const s = seats.find((x) => x.i === Number(el.dataset.seat));

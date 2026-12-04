@@ -87,6 +87,20 @@ let viewMode = localStorage.getItem('uno.view') || '3d';
 const use3D = () => viewMode === '3d' && !!window.Room3D && window.Room3D.ok && window.Room3D.supported();
 const openGroups = new Set(['Stacking', 'Winning']);
 
+// squeeze the hand into one row (no horizontal scroll) by overlapping cards when there are many
+function fitHand() {
+  const h = document.getElementById('hand');
+  if (!h) return;
+  const cs = [...h.children], n = cs.length;
+  cs.forEach((c, i) => { c.style.marginLeft = ''; c.style.zIndex = i; });
+  if (n < 2) return;
+  const cw = cs[0].offsetWidth, gap = 6, avail = h.clientWidth - 14;
+  if (n * cw + (n - 1) * gap <= avail) return;
+  const step = Math.max(14, (avail - cw) / (n - 1));
+  cs.forEach((c, i) => { if (i) c.style.marginLeft = (step - cw - gap) + 'px'; });
+}
+addEventListener('resize', fitHand);
+
 // ---------------- networking ----------------
 function connect() {
   const srv = (window.UNO_SERVER || '').replace(/\/+$/, '');
@@ -333,6 +347,7 @@ function renderGame(app, G) {
   on('#chal', () => act({ type: 'challenge' }));
   on('#accept', () => act({ type: 'accept' }));
   on('#uno', () => act({ type: 'uno' }));
+  fitHand();
   app.querySelectorAll('[data-kickg]').forEach((el) => { el.onclick = () => { if (confirm('Remove this player from the game? A bot will take their seat.')) send({ t: 'kick', id: el.dataset.kickg }); }; });
   app.querySelectorAll('[data-catch]').forEach((el) => { el.onclick = () => act({ type: 'uno' }); });
   app.querySelectorAll('[data-botify]').forEach((el) => { el.onclick = () => send({ t: 'botify', id: el.dataset.botify }); });

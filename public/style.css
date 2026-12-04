@@ -216,3 +216,21 @@ body.three .top, body.three .dock, body.three .ticker, body.three .plate button,
 .plate .av { width: 24px; height: 24px; font-size: 12px; }
 .plate.turn { border-color: #ffd54f; box-shadow: 0 0 16px #ffd54f, 0 3px 8px rgba(0,0,0,.6); }
 @media (max-width: 640px) { .plate { padding: 2px 6px 2px 3px; } .plate .nm { font-size: 10.5px; max-width: 58px; } .plate .sc { font-size: 9px; } .plate .av { width: 20px; height: 20px; font-size: 10px; } }
+
+/* hand never scrolls: cards overlap instead (see fitHand) */
+.hand { overflow: hidden !important; }
+.hand.tight .card + .card { margin-left: 0; }
+.hand .card:hover { z-index: 99 !important; }
+/* 3D mode: player name chips sit in a row at the top, not next to the players */
+body.three #plates { inset: auto; top: 54px; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 10px; }
+body.three .plate { position: static; transform: none; pointer-events: auto; }
+@media (max-width: 640px) { body.three #plates { top: 66px; gap: 5px; } }
+body.three #plates { top: 50px; }
+@media (max-width: 640px) {
+  body.three #plates { top: 66px; flex-wrap: nowrap; gap: 4px; padding: 0 6px; }
+  body.three .plate { flex: 1 1 0; min-width: 0; padding: 2px 5px 2px 3px; }
+  body.three .plate .pn { min-width: 0; }
+  body.three .plate .nm { max-width: none; overflow: hidden; text-overflow: ellipsis; font-size: 10px; }
+  body.three .plate .sc { font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.three .plate .av { display: none; }
+}
