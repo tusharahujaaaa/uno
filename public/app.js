@@ -313,7 +313,7 @@ function renderGame(app, G) {
     <div class="top">
       <span class="chip">${VNAMES[G.variant]}${G.variant === 'flip' ? (G.side ? ' · DARK' : ' · LIGHT') : ''}</span>
       <span class="chip">Round ${G.round}</span>
-      ${three ? colorChip : ''}
+      ${three ? colorChip : `<span class="chip">You: ${G.hand.length} cards · ${me.score} pts</span>`}
       <span class="grow"></span>
       <span class="chip" title="Play direction"><span class="dirarrow ${G.dir === 1 ? '' : 'rev'}">↻</span></span>
       <button class="small ghost" id="logbtn">Log</button>
