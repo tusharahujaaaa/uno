@@ -14,7 +14,7 @@ const coarse = matchMedia('(pointer:coarse)').matches;
 
 let quality = localStorage.getItem('uno.gfx') || (coarse ? 'low' : 'high');
 let renderer, scene, camera, canvas;
-let ready = false, running = false, failed = false;
+let ready = false, running = false, failed = false, lost = false;
 let discFill, spot, fill, hemi, discLight, ringDisc, ringDraw, turnRing, arrows, drawPile, chandelier, lightCone, dust;
 const tweens = [];
 const seats = [];
@@ -760,14 +760,20 @@ function init() {
     if (rc.intersectObject(drawPile, true).length) window.UNO.draw();
   });
   canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault(); failed = true; running = false; ready = false;
+    e.preventDefault(); lost = true; running = false;       // allow the browser to restore it
     document.body.classList.remove('three'); canvas.style.display = 'none';
-    window.dispatchEvent(new Event('room3d-ready'));
+    window.dispatchEvent(new Event('room3d-ready'));        // meanwhile the app shows the flat table
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    if (quality === 'high') setQuality('low');              // GPU struggled: go lighter from now on
+    window.dispatchEvent(new Event('room3d-ready'));        // app switches back to 3D and calls show(true)
   });
   ready = true;
   return true;
 }
 function show(on) {
+  if (lost) return;
   const c = document.getElementById('gl');
   if (!on) { running = false; if (c) c.style.display = 'none'; return; }
   if (!init()) return;
@@ -784,7 +790,7 @@ function setQuality(q) {
 }
 
 window.Room3D = {
-  get ok() { return !failed; },
+  get ok() { return !failed && !lost; },
   get quality() { return quality; },
   show, update, setQuality,
   supported() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } },

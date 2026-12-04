@@ -5,6 +5,7 @@ const COLORHEX = { red: '#e53935', yellow: '#f9c80e', green: '#2e9e4f', blue: '#
 const VNAMES = { standard: 'UNO Classic', flip: 'UNO Flip', nomercy: "UNO No Mercy" };
 const VSUB = { standard: '2–10 players · 108/112 cards', flip: 'Light & Dark sides · Flip cards', nomercy: 'Brutal stacking · 7-0 · Mercy rule' };
 
+let botLevel = 'mid';
 let ws, S = null, ruleDefs = [], lan = [], myId = null, modalState = null, showLog = false;
 let session = null;
 try { session = JSON.parse(localStorage.getItem('uno.session') || 'null'); } catch (e) { session = null; }
@@ -229,7 +230,7 @@ function renderLobby(app) {
     </div>
     <div class="card-panel"><h3>Players (${S.players.length}/10)</h3>
       <div class="plist">${S.players.map((p) => `<div class="pl"><span class="dot ${p.connected ? '' : 'off'}"></span>${avatar(p.name)}<span class="nm">${esc(p.name)}${p.id === S.hostId ? '<span class="pill">host</span>' : ''}${p.bot ? '<span class="pill">bot</span>' : ''}${p.id === S.me ? '<span class="pill">you</span>' : ''}</span>${host && p.id !== S.me ? `<button class="small ghost" data-kick="${p.id}">✕</button>` : ''}</div>`).join('')}</div>
-      ${host ? '<div class="row" style="margin-top:10px"><button class="small" id="addbot">+ Add bot</button></div>' : ''}
+      ${host ? `<div class="row" style="margin-top:10px"><select id="botlvl" style="margin-right:6px">${[['noob', 'Noob'], ['mid', 'Intermediate'], ['pro', 'Pro']].map(([v, l]) => `<option value="${v}" ${botLevel === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="small" id="addbot">+ Add bot</button></div>` : ''}
     </div>
     <div class="card-panel"><h3>Game</h3>
       <div class="vsel">${Object.keys(VNAMES).map((v) => `<div class="vopt ${S.variant === v ? 'sel' : ''}" data-v="${v}"><b>${VNAMES[v]}</b><small>${VSUB[v]}</small></div>`).join('')}</div>
@@ -247,7 +248,7 @@ function renderLobby(app) {
   $('#copy').onclick = () => copyText(shareUrl);
   app.querySelectorAll('[data-kick]').forEach((el) => { el.onclick = () => send({ t: 'kick', id: el.dataset.kick }); });
   $('#leave').onclick = () => { send({ t: 'leave' }); session = null; S = null; localStorage.removeItem('uno.session'); history.replaceState(null, '', location.pathname); render(); };
-  if (host) { $('#addbot').onclick = () => send({ t: 'addBot' }); $('#reset').onclick = () => send({ t: 'resetRules' }); $('#start').onclick = () => send({ t: 'start' }); }
+  if (host) { $('#addbot').onclick = () => { botLevel = $('#botlvl').value; send({ t: 'addBot', level: botLevel }); }; $('#reset').onclick = () => send({ t: 'resetRules' }); $('#start').onclick = () => send({ t: 'start' }); }
 }
 
 function renderGame(app, G) {
@@ -307,7 +308,7 @@ function renderGame(app, G) {
     const disc = host && !p.bot && !S.players.find((x) => x.id === p.id)?.connected;
     return `<div class="plate ${turn ? 'turn' : ''} ${p.eliminated ? 'out' : ''}" data-seat="${i}">${avatar(p.name, turn ? 'act' : '')}<div class="pn"><div class="nm">${esc(p.name)}${p.bot ? ' 🤖' : ''}</div><div class="sc">${p.eliminated ? 'OUT' : p.count + ' cards'} · ${p.score} pts</div></div>${vul ? '<button class="catch small" data-catch="1">Catch! 🎯</button>' : ''}${disc ? `<button class="small ghost" data-botify="${p.id}">Bot</button>` : ''}${host && !p.bot && p.id !== S.me && !disc ? `<button class="small ghost kk" data-kickg="${p.id}" title="Remove player">✕</button>` : ''}</div>`;
   }).join('')}</div>`;
-  const colorChip = `<span class="chip"><span class="swatch" style="background:${COLORHEX[G.color] || '#888'}"></span>${G.color ? G.color.toUpperCase() : 'CHOOSING…'}</span><span class="chip">You: ${me.score} pts</span>`;
+  const colorChip = `<span class="chip"><span class="swatch" style="background:${COLORHEX[G.color] || '#888'}"></span>${G.color ? G.color.toUpperCase() : 'CHOOSING…'}</span><span class="chip">You: ${G.hand.length} cards · ${me.score} pts</span>`;
   app.innerHTML = `<div id="game" class="${mine && G.phase === 'play' ? 'myturn' : ''} ${three ? 'three' : ''}">
     <div class="top">
       <span class="chip">${VNAMES[G.variant]}${G.variant === 'flip' ? (G.side ? ' · DARK' : ' · LIGHT') : ''}</span>

@@ -31,7 +31,7 @@ wss.on('error', () => {}); // port errors are handled in start()
 setInterval(() => { for (const c of wss.clients) { try { c.ping(); } catch (e) { /* ignore */ } } }, 25000);
 const rooms = new Map();
 const uid = () => crypto.randomBytes(4).toString('hex');
-const cleanName = (s) => String(s || '').replace(/[<>&"']/g, '').trim().slice(0, 16) || 'Player';
+const cleanName = (s) => String(s || '').replace(/[<>&"']/g, '').trim().slice(0, 20) || 'Player';
 const MAX_PLAYERS = 10;
 function lanUrls() {
   const out = [];
@@ -66,7 +66,7 @@ class Room {
   payload(p) {
     return {
       t: 'room', code: this.code, me: p.id, hostId: this.hostId, variant: this.variant, rules: this.rules,
-      players: this.players.map((x) => ({ id: x.id, name: x.name, bot: x.bot, connected: x.bot || !!(x.ws && x.ws.readyState === 1) })),
+      players: this.players.map((x) => ({ id: x.id, name: x.name, bot: x.bot, level: x.level, connected: x.bot || !!(x.ws && x.ws.readyState === 1) })),
       game: this.game ? this.game.view(this.seat(p.id)) : null,
     };
   }
@@ -186,8 +186,10 @@ wss.on('connection', (ws) => {
         if (!isHost() || room.game) return;
         if (room.players.length >= MAX_PLAYERS) return err('Room is full.');
         const names = ['Robo', 'Chip', 'Byte', 'Pixel', 'Nova', 'Sparky', 'Turbo', 'Echo', 'Zed'];
-        const nm = uniqueName(room, 'Bot ' + names[room.players.filter((x) => x.bot).length % names.length]);
-        room.addPlayer(nm, null, true);
+        const level = ['noob', 'mid', 'pro'].includes(m.level) ? m.level : 'mid';
+        const tag = { noob: 'Noob', mid: 'Mid', pro: 'Pro' }[level];
+        const nm = uniqueName(room, `Bot ${names[room.players.filter((x) => x.bot).length % names.length]} (${tag})`);
+        room.addPlayer(nm, null, true).level = level;
         return room.broadcast();
       }
       case 'kick': {
@@ -219,7 +221,7 @@ wss.on('connection', (ws) => {
       case 'start': {
         if (!isHost() || room.game) return;
         if (room.players.length < 2) return err('Need at least 2 players (add a bot!).');
-        room.game = new Game(room.variant, room.rules, room.players.map((p) => ({ id: p.id, name: p.name, bot: p.bot })));
+        room.game = new Game(room.variant, room.rules, room.players.map((p) => ({ id: p.id, name: p.name, bot: p.bot, level: p.level })));
         room.game.startRound();
         return room.broadcast();
       }

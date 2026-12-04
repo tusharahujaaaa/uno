@@ -234,3 +234,4 @@ body.three #plates { top: 50px; }
   body.three .plate .sc { font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.three .plate .av { display: none; }
 }
+@media (min-width: 641px) { body.three .plate .nm { max-width: 170px; } }

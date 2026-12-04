@@ -189,7 +189,7 @@ class Game {
   constructor(variant, rules, seats) {
     this.variant = variant;
     this.rules = Object.assign(defaultRules(variant), rules);
-    this.players = seats.map((s) => ({ id: s.id, name: s.name, bot: !!s.bot, hand: [], eliminated: false, score: 0, called: false, flagged: false, preUno: false }));
+    this.players = seats.map((s) => ({ id: s.id, name: s.name, bot: !!s.bot, level: s.level, hand: [], eliminated: false, score: 0, called: false, flagged: false, preUno: false }));
     this.round = 0;
     this.dealer = -1;
     this.phase = 'idle';
