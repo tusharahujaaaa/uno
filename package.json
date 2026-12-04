@@ -1,0 +1,16 @@
+{
+  "name": "uno-lan",
+  "version": "1.0.0",
+  "description": "UNO, UNO Flip and UNO No Mercy over your local WiFi",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-rules.js && node test-sim.js 60"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}
