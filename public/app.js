@@ -279,6 +279,7 @@ function renderGame(app, G) {
         <div class="ob"><div class="ct">${p.eliminated ? 'OUT' : p.count}<small>${p.eliminated ? '' : ' cards'}</small></div><div class="lastp">${tinyHtml(p.last)}</div></div>
         ${vul ? `<button class="catch small" data-catch="1">Catch! 🎯</button>` : ''}
         ${disc ? `<button class="small ghost" data-botify="${p.id}">Make bot</button>` : ''}
+        ${host && !p.bot && G.players[i].id !== S.me && !disc ? `<button class="small ghost kk" data-kickg="${p.id}" title="Remove player">✕ Remove</button>` : ''}
       </div>`;
     }).join('')}</div>`;
   const centerHtml = `<div class="center">
@@ -290,7 +291,7 @@ function renderGame(app, G) {
     const vul = G.vulnerable.includes(i);
     const turn = G.cur === i && G.phase === 'play';
     const disc = host && !p.bot && !S.players.find((x) => x.id === p.id)?.connected;
-    return `<div class="plate ${turn ? 'turn' : ''} ${p.eliminated ? 'out' : ''}" data-seat="${i}">${avatar(p.name, turn ? 'act' : '')}<div class="pn"><div class="nm">${esc(p.name)}${p.bot ? ' 🤖' : ''}</div><div class="sc">${p.eliminated ? 'OUT' : p.count + ' cards'} · ${p.score} pts</div></div>${vul ? '<button class="catch small" data-catch="1">Catch! 🎯</button>' : ''}${disc ? `<button class="small ghost" data-botify="${p.id}">Bot</button>` : ''}</div>`;
+    return `<div class="plate ${turn ? 'turn' : ''} ${p.eliminated ? 'out' : ''}" data-seat="${i}">${avatar(p.name, turn ? 'act' : '')}<div class="pn"><div class="nm">${esc(p.name)}${p.bot ? ' 🤖' : ''}</div><div class="sc">${p.eliminated ? 'OUT' : p.count + ' cards'} · ${p.score} pts</div></div>${vul ? '<button class="catch small" data-catch="1">Catch! 🎯</button>' : ''}${disc ? `<button class="small ghost" data-botify="${p.id}">Bot</button>` : ''}${host && !p.bot && p.id !== S.me && !disc ? `<button class="small ghost kk" data-kickg="${p.id}" title="Remove player">✕</button>` : ''}</div>`;
   }).join('')}</div>`;
   const colorChip = `<span class="chip"><span class="swatch" style="background:${COLORHEX[G.color] || '#888'}"></span>${G.color ? G.color.toUpperCase() : 'CHOOSING…'}</span><span class="chip">You: ${me.score} pts</span>`;
   app.innerHTML = `<div id="game" class="${mine && G.phase === 'play' ? 'myturn' : ''} ${three ? 'three' : ''}">
@@ -332,6 +333,7 @@ function renderGame(app, G) {
   on('#chal', () => act({ type: 'challenge' }));
   on('#accept', () => act({ type: 'accept' }));
   on('#uno', () => act({ type: 'uno' }));
+  app.querySelectorAll('[data-kickg]').forEach((el) => { el.onclick = () => { if (confirm('Remove this player from the game? A bot will take their seat.')) send({ t: 'kick', id: el.dataset.kickg }); }; });
   app.querySelectorAll('[data-catch]').forEach((el) => { el.onclick = () => act({ type: 'uno' }); });
   app.querySelectorAll('[data-botify]').forEach((el) => { el.onclick = () => send({ t: 'botify', id: el.dataset.botify }); });
   on('#logbtn', () => { showLog = true; renderModal(); });

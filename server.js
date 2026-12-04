@@ -191,9 +191,18 @@ wss.on('connection', (ws) => {
         return room.broadcast();
       }
       case 'kick': {
-        if (!isHost() || room.game) return;
+        if (!isHost()) return;
         const t = room.players.find((x) => x.id === m.id);
         if (!t || t.id === me.id) return;
+        if (room.game) { // mid-game: remove the human, a bot takes over the seat so the game continues
+          const seat = room.seat(t.id);
+          if (t.bot || seat < 0) return;
+          if (t.ws) send(t.ws, { t: 'kicked' });
+          t.bot = true; t.ws = null; t.token = uid() + uid();
+          room.game.players[seat].bot = true;
+          room.game.say(`${t.name} was removed by the host (a bot takes over).`);
+          return room.broadcast();
+        }
         if (t.ws) { send(t.ws, { t: 'kicked' }); }
         room.removePlayer(t.id);
         return room.broadcast();
