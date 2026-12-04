@@ -376,7 +376,14 @@ function playCard(G, c) {
   const needTarget = G.sevenZero && f.t === 'num' && f.n === 7;
   const others = G.players.map((p, i) => ({ p, i })).filter((x) => x.i !== G.you && !x.p.eliminated);
   const stepColor = () => {
-    if (needColor) { modalState = { type: 'color', onPick: (col) => { a.color = col; closeModal(); act(a); } }; renderModal(); }
+    if (f.t === 'roulette') {
+      if (S.rules && S.rules.rouletteByPlayer) {
+        modalState = { type: 'color', roulette: true, who: 'The next player', onPick: (col) => { closeModal(); act(a); act({ type: 'choose', color: col }); } };
+      } else {
+        modalState = { type: 'confirm', title: 'Play Color Roulette?', text: 'The next player will pick a colour and draw until it shows.', ok: 'Play it', onOk: () => { closeModal(); act(a); } };
+      }
+      renderModal();
+    } else if (needColor) { modalState = { type: 'color', onPick: (col) => { a.color = col; closeModal(); act(a); } }; renderModal(); }
     else act(a);
   };
   if (needTarget && others.length) {
@@ -408,6 +415,9 @@ function renderModal() {
       b.onclick = () => { if (m.type === 'color') m.onPick(b.dataset.col); else { closeModal(); act({ type: 'choose', color: b.dataset.col }); } };
     });
     const cl = $('#mclose'); if (cl) cl.onclick = closeModal;
+  } else if (m.type === 'confirm') {
+    el.innerHTML = `<div class="box"><h2>${esc(m.title)}</h2><p style="text-align:center">${esc(m.text)}</p><div class="row" style="justify-content:center;margin-top:12px;gap:10px"><button class="ghost" id="mclose">Cancel</button><button id="mok">${esc(m.ok)}</button></div></div>`;
+    $('#mclose').onclick = closeModal; $('#mok').onclick = m.onOk;
   } else if (m.type === 'target') {
     el.innerHTML = `<div class="box"><h2>Swap hands with…</h2><div class="targets">${m.others.map((x) => `<button data-t="${x.i}">${esc(x.p.name)} (${x.p.count} cards)</button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="ghost" id="mclose">Cancel</button></div></div>`;
     el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => m.onPick(Number(b.dataset.t)); });
