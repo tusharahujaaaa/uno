@@ -106,4 +106,43 @@ g.players[1].hand = Array.from({length:23},()=>C('green','num',{n:2}));
 const d4 = C('red','draw',{d:4}); g.players[0].hand=[d4,C('green','num',{n:1})];
 g.act(0,{type:'play',cardId:d4.id});
 assert(g.players[1].eliminated, 'mercy knocks out at 25');
+
+// --- last card is a draw card and can be countered all the way round: they must draw it
+g = setup('standard', Object.assign(defaultRules('standard'), { plus4OnPlus4: true, challenge: false, wildDrawRestriction: false }));
+a = w4(); const cnt = w4(), cnt2 = w4();
+g.players[0].hand = [a];
+g.players[1].hand = [cnt, C('green', 'num', { n: 2 })];
+g.players[2].hand = [cnt2, C('green', 'num', { n: 5 })];
+assert(g.act(0, { type: 'play', cardId: a.id, color: 'blue' }).ok);
+assert.strictEqual(g.phase, 'play', 'round not over while the last +4 can be countered');
+assert(g.act(1, { type: 'play', cardId: cnt.id, color: 'green' }).ok);
+assert.strictEqual(g.phase, 'play');
+assert(g.act(2, { type: 'play', cardId: cnt2.id, color: 'green' }).ok);
+assert.strictEqual(g.phase, 'play', 'back on the empty-handed player: they must draw');
+assert.strictEqual(g.players[0].hand.length, 12, 'original player drew the 12-card stack');
+assert.strictEqual(g.winPending, null);
+
+// --- one counter, then the next player has no answer and takes it: original player wins
+g = setup('standard', Object.assign(defaultRules('standard'), { plus4OnPlus4: true, challenge: false, wildDrawRestriction: false }));
+a = w4(); const c1 = w4();
+g.players[0].hand = [a];
+g.players[1].hand = [c1, C('green', 'num', { n: 2 })];
+g.players[2].hand = [C('green', 'num', { n: 4 }), C('green', 'num', { n: 5 })];
+assert(g.act(0, { type: 'play', cardId: a.id, color: 'blue' }).ok);
+assert(g.act(1, { type: 'play', cardId: c1.id, color: 'green' }).ok);
+assert.strictEqual(g.phase, 'roundEnd');
+assert.strictEqual(g.summary.winner, 0);
+assert.strictEqual(g.players[2].hand.length, 2 + 8);
+
+// --- same, but nobody counters: penalty is accepted and the player wins
+g = setup('standard', Object.assign(defaultRules('standard'), { plus4OnPlus4: true, challenge: false, wildDrawRestriction: false }));
+a = w4();
+g.players[0].hand = [a];
+g.players[1].hand = [w4(), C('green', 'num', { n: 2 })];
+assert(g.act(0, { type: 'play', cardId: a.id, color: 'blue' }).ok);
+assert.strictEqual(g.phase, 'play');
+assert(g.act(1, { type: 'accept' }).ok);
+assert.strictEqual(g.phase, 'roundEnd', 'accepting the penalty ends the round');
+assert.strictEqual(g.summary.winner, 0);
+assert.strictEqual(g.players[1].hand.length, 2 + 4 );
 console.log('ALL RULE TESTS PASSED');

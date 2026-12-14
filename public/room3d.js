@@ -625,7 +625,7 @@ function update(G) {
     for (const t of tweens) scene.remove(t.mesh);
     tweens.length = 0; pendingTop = null;
     rebuildSeats(G);
-    for (const s of seats) updateFan(s, G.players[s.i].count, G.players[s.i].eliminated);
+    for (const s of seats) updateFan(s, G.players[s.i].count, G.players[s.i].eliminated && !G.players[s.i].finished);
     resetDiscard(G.top);
     prev = { round: G.round, n, counts: G.players.map((p) => p.count), lastPlayN: G.lastPlay ? G.lastPlay.n : -1, you: G.you, nPlayers: n };
   } else {
@@ -639,7 +639,7 @@ function update(G) {
     });
     for (const s of seats) {
       const p = G.players[s.i];
-      if (s.count !== p.count || (s.person && s.person.visible === p.eliminated)) updateFan(s, p.count, p.eliminated);
+      if (s.count !== p.count || (s.person && s.person.visible === (p.eliminated && !p.finished))) updateFan(s, p.count, p.eliminated && !p.finished);
     }
     prev.counts = G.players.map((p) => p.count);
     prev.lastPlayN = lp ? lp.n : -1;

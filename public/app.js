@@ -271,7 +271,7 @@ function renderGame(app, G) {
     else if (G.drew != null) msg = G.canPass ? 'Play the card you drew, or pass' : 'You must play the drawn card';
     else msg = G.legal.length ? 'YOUR TURN — play a glowing card' : 'YOUR TURN — no playable card, draw!';
   } else if (!me.eliminated) msg = `${curP.name}'s turn…`;
-  else msg = 'You are out — watching';
+  else msg = me.finished ? `You finished #${me.finished} — watching` : 'You are out — watching';
 
   document.title = (mine && G.phase === 'play') ? '▶ YOUR TURN — UNO LAN' : 'UNO LAN';
   handleEvents(G, mine && G.phase === 'play');
@@ -291,7 +291,7 @@ function renderGame(app, G) {
       const disc = host && !p.bot && !S.players.find((x) => x.id === p.id)?.connected;
       return `<div class="opp ${G.cur === i && G.phase === 'play' ? 'turn' : ''} ${p.eliminated ? 'out' : ''}">
         <div class="oh">${avatar(p.name, G.cur === i && G.phase === 'play' ? 'act' : '')}<div class="on"><div class="nm">${esc(p.name)}${p.bot ? ' 🤖' : ''}</div><div class="sc">${p.score} pts</div></div></div>
-        <div class="ob"><div class="ct">${p.eliminated ? 'OUT' : p.count}<small>${p.eliminated ? '' : ' cards'}</small></div><div class="lastp">${tinyHtml(p.last)}</div></div>
+        <div class="ob"><div class="ct">${p.finished ? '#' + p.finished : p.eliminated ? 'OUT' : p.count}<small>${p.eliminated ? '' : ' cards'}</small></div><div class="lastp">${tinyHtml(p.last)}</div></div>
         ${vul ? `<button class="catch small" data-catch="1">Catch! 🎯</button>` : ''}
         ${disc ? `<button class="small ghost" data-botify="${p.id}">Make bot</button>` : ''}
         ${host && !p.bot && G.players[i].id !== S.me && !disc ? `<button class="small ghost kk" data-kickg="${p.id}" title="Remove player">✕ Remove</button>` : ''}
@@ -306,7 +306,7 @@ function renderGame(app, G) {
     const vul = G.vulnerable.includes(i);
     const turn = G.cur === i && G.phase === 'play';
     const disc = host && !p.bot && !S.players.find((x) => x.id === p.id)?.connected;
-    return `<div class="plate ${turn ? 'turn' : ''} ${p.eliminated ? 'out' : ''}" data-seat="${i}">${avatar(p.name, turn ? 'act' : '')}<div class="pn"><div class="nm">${esc(p.name)}${p.bot ? ' 🤖' : ''}</div><div class="sc">${p.eliminated ? 'OUT' : p.count + ' cards'} · ${p.score} pts</div></div>${vul ? '<button class="catch small" data-catch="1">Catch! 🎯</button>' : ''}${disc ? `<button class="small ghost" data-botify="${p.id}">Bot</button>` : ''}${host && !p.bot && p.id !== S.me && !disc ? `<button class="small ghost kk" data-kickg="${p.id}" title="Remove player">✕</button>` : ''}</div>`;
+    return `<div class="plate ${turn ? 'turn' : ''} ${p.eliminated ? 'out' : ''}" data-seat="${i}">${avatar(p.name, turn ? 'act' : '')}<div class="pn"><div class="nm">${esc(p.name)}${p.bot ? ' 🤖' : ''}</div><div class="sc">${p.finished ? '#' + p.finished + ' FINISHED' : p.eliminated ? 'OUT' : p.count + ' cards'} · ${p.score} pts</div></div>${vul ? '<button class="catch small" data-catch="1">Catch! 🎯</button>' : ''}${disc ? `<button class="small ghost" data-botify="${p.id}">Bot</button>` : ''}${host && !p.bot && p.id !== S.me && !disc ? `<button class="small ghost kk" data-kickg="${p.id}" title="Remove player">✕</button>` : ''}</div>`;
   }).join('')}</div>`;
   const colorChip = `<span class="chip"><span class="swatch" style="background:${COLORHEX[G.color] || '#888'}"></span>${G.color ? G.color.toUpperCase() : 'CHOOSING…'}</span><span class="chip">You: ${G.hand.length} cards · ${me.score} pts</span>`;
   app.innerHTML = `<div id="game" class="${mine && G.phase === 'play' ? 'myturn' : ''} ${three ? 'three' : ''}">
@@ -430,7 +430,7 @@ function renderModal() {
     const w = G.players[sm.winner];
     el.innerHTML = `<div class="box"><div class="win">${over ? '🏆 ' + esc(G.players[G.gameWinner].name) + ' wins the game!' : esc(w.name) + ' wins the round!'}</div>
       <p style="text-align:center">+${sm.points} points${sm.knockoutBonus ? ` (incl. ${sm.knockoutBonus} knockout bonus)` : ''}</p>
-      <table class="sc"><tr><th>Player</th><th>Cards left</th><th>Score</th></tr>${G.players.map((p, i) => `<tr><td>${esc(p.name)}${i === sm.winner ? ' 👑' : ''}${p.eliminated ? ' (out)' : ''}</td><td>${sm.hands[i].length}</td><td>${p.score}</td></tr>`).join('')}</table>
+      <table class="sc"><tr><th>Player</th><th>Cards left</th><th>Score</th></tr>${G.players.map((p, i) => `<tr><td>${esc(p.name)}${i === sm.winner ? ' 👑' : ''}${sm.places ? ' #' + (sm.places.indexOf(i) + 1) : p.eliminated ? ' (out)' : ''}</td><td>${sm.hands[i].length}</td><td>${p.score}</td></tr>`).join('')}</table>
       ${G.rules.targetScore ? `<p style="text-align:center;color:var(--muted)">First to ${G.rules.targetScore} wins</p>` : ''}
       <div class="row" style="justify-content:center">${host ? `<button class="primary" id="next">${over ? 'New game' : 'Next round'}</button><button class="ghost" id="lobby">Back to lobby</button>` : '<span style="color:var(--muted)">Waiting for host…</span>'}</div></div>`;
     if (host) { $('#next').onclick = () => send({ t: 'next' }); $('#lobby').onclick = () => send({ t: 'toLobby' }); }

@@ -36,6 +36,9 @@ const RULE_DEFS = [
   { key: 'finishOnAction', group: 'Winning', type: 'bool', variants: ALL, defaults: D(true, true, true),
     label: 'Allow winning with an action card',
     desc: 'Turn OFF to forbid your last card being Skip, Reverse, Draw, Flip, Skip Everyone or Discard All.' },
+  { key: 'playUntilLast', group: 'Winning', type: 'bool', variants: ALL, defaults: D(false, false, false),
+    label: 'Keep playing after someone finishes',
+    desc: 'OFF (official): the round ends when the first player empties their hand. ON: that player scores and sits out while everyone else keeps playing until only one player is left, giving a full finishing order.' },
   { key: 'targetScore', group: 'Winning', type: 'num', min: 0, max: 5000, step: 50, variants: ALL, defaults: D(500, 500, 1000),
     label: 'Points to win the game (0 = single rounds)',
     desc: 'Round winner scores the points left in opponents\' hands. First to this total wins the game.' },
@@ -288,8 +291,9 @@ class Game {
     this.setAside = [];
     this.knockouts = 0;
     this.summary = null;
+    this.firstFinisher = null; this.firstPts = 0; this.places = []; this.winPending = null;
     this.phase = 'play';
-    for (const p of this.players) { p.hand = []; p.eliminated = false; p.called = false; p.flagged = false; p.preUno = false; p.last = null; }
+    for (const p of this.players) { p.finished = 0; p.hand = []; p.eliminated = false; p.called = false; p.flagged = false; p.preUno = false; p.last = null; }
     this.drawPile = shuffle(buildDeck(this.variant, this.rules));
     this.discard = [];
     for (let k = 0; k < 7; k++) for (let i = 0; i < n; i++) this.players[i].hand.push(this.drawPile.pop());
@@ -407,7 +411,14 @@ class Game {
     }
   }
 
-  fin(r) { this.afterAction(); return r || { ok: true }; }
+  fin(r) {
+    if (this.winPending != null && this.phase === 'play') {
+      const w = this.winPending;
+      if (this.players[w].hand.length > 0) this.winPending = null;
+      else if (!this.pending) { this.winPending = null; this.endRound(w); }
+    }
+    this.afterAction(); return r || { ok: true };
+  }
 
   doPlay(pi, a) {
     const p = this.players[pi];
@@ -518,7 +529,20 @@ class Game {
       default: break;
     }
 
-    if (p.hand.length === 0) {
+    if (p.hand.length === 0 && this.rules.playUntilLast && this.activeIdx().length > 2) {
+      // keep-playing mode: this player finishes and sits out, the others play on (any pending penalty carries to the next player)
+      this.await = null;
+      this.finishPlayer(pi);
+      this.cur = this.step(pi, k);
+      return this.fin();
+    }
+    if (p.hand.length === 0 && this.pending && this.pending.kind === 'n' && this.players[this.step(pi, 1)].hand.some((c) => this.canStack(c))) {
+      // last card is a draw card and the next player can counter it: the round is not over yet.
+      // If the penalty gets accepted while this player still has no cards they win; if it comes back round to them they must draw it.
+      this.winPending = pi;
+      this.await = null;
+      this.say(`${p.name} played their last card — can it be countered?`);
+    } else if (p.hand.length === 0) {
       // winning card: penalty still lands on the next player and counts for score
       this.await = null;
       if (this.pending) {
@@ -694,19 +718,42 @@ class Game {
   }
 
   // ---------- scoring ----------
-  endRound(w) {
-    const winner = this.players[w];
-    let pts = 0;
-    for (let i = 0; i < this.players.length; i++) {
-      if (i === w || this.players[i].eliminated) continue;
-      for (const c of this.players[i].hand) pts += this.face(c).p || 0;
+  finishPlayer(pi) {
+    const p = this.players[pi];
+    this.places.push(pi);
+    if (this.firstFinisher == null) {
+      let pts = 0;
+      for (let i = 0; i < this.players.length; i++) {
+        if (i === pi || this.players[i].eliminated) continue;
+        for (const c of this.players[i].hand) pts += this.face(c).p || 0;
+      }
+      this.firstFinisher = pi;
+      this.firstPts = pts + this.knockouts * 250;
+      p.score += this.firstPts;
     }
-    const ko = this.knockouts * 250;
-    winner.score += pts + ko;
+    p.eliminated = true; p.finished = this.places.length;
+    this.say(`${p.name} finished in place #${p.finished}!`);
+  }
+
+  endRound(w) {
+    const cont = this.rules.playUntilLast && this.firstFinisher != null;
+    if (cont) w = this.firstFinisher;
+    for (const i of this.activeIdx()) if (!this.places.includes(i)) this.places.push(i); // whoever is left comes last
+    const winner = this.players[w];
+    let pts = 0, ko = 0;
+    if (cont) pts = this.firstPts;
+    else {
+      for (let i = 0; i < this.players.length; i++) {
+        if (i === w || this.players[i].eliminated) continue;
+        for (const c of this.players[i].hand) pts += this.face(c).p || 0;
+      }
+      ko = this.knockouts * 250;
+      winner.score += pts + ko;
+    }
     this.phase = 'roundEnd';
     this.pending = null; this.await = null; this.drew = null; this.vuln = [];
     this.summary = {
-      winner: w, points: pts + ko, knockoutBonus: ko,
+      winner: w, points: pts + ko, knockoutBonus: ko, places: cont ? this.places.slice() : null,
       hands: this.players.map((p) => p.hand.map((c) => this.face(c))),
     };
     this.say(`${winner.name} wins the round and scores ${pts + ko} points!`);
@@ -751,7 +798,7 @@ class Game {
       top, drawCount: this.drawPile ? this.drawPile.length : 0,
       pending: pend ? { kind: pend.kind, total: pend.total, by: pend.by, color: pend.color, challengeable: pend.challengeable } : null,
       await: this.await ? { type: this.await.type, player: this.await.player, victim: this.await.victim } : null,
-      players: this.players.map((p) => ({ id: p.id, name: p.name, bot: p.bot, count: p.hand.length, eliminated: p.eliminated, score: p.score, called: p.called, last: p.last || null })),
+      players: this.players.map((p) => ({ id: p.id, name: p.name, bot: p.bot, count: p.hand.length, eliminated: p.eliminated, finished: p.finished || 0, score: p.score, called: p.called, last: p.last || null })),
       you: pi,
       hand: me && !me.eliminated ? me.hand.map((c) => ({ id: c.id, f: this.face(c) })) : [],
       legal: this.legalFor(pi),
