@@ -145,4 +145,24 @@ assert(g.act(1, { type: 'accept' }).ok);
 assert.strictEqual(g.phase, 'roundEnd', 'accepting the penalty ends the round');
 assert.strictEqual(g.summary.winner, 0);
 assert.strictEqual(g.players[1].hand.length, 2 + 4 );
+
+// --- 7 as your last card: the player you swap with ends up with 0 cards and wins
+g = setup('nomercy', Object.assign(defaultRules('nomercy'), { sevenZero: true }));
+const sev = C('red', 'num', { n: 7 });
+g.players[0].hand = [sev];
+g.players[1].hand = [C('green', 'num', { n: 2 }), C('green', 'num', { n: 3 })];
+assert(g.act(0, { type: 'play', cardId: sev.id, target: 1 }).ok);
+assert.strictEqual(g.phase, 'roundEnd', 'swap left player 1 with no cards');
+assert.strictEqual(g.summary.winner, 1);
+assert.strictEqual(g.players[0].hand.length, 2);
+
+// --- 0 as your last card: hands rotate, whoever gets the empty hand wins
+g = setup('nomercy', Object.assign(defaultRules('nomercy'), { sevenZero: true }), 3);
+const zer = C('red', 'num', { n: 0 });
+g.players[0].hand = [zer];
+g.players[1].hand = [C('green', 'num', { n: 2 })];
+g.players[2].hand = [C('green', 'num', { n: 3 }), C('green', 'num', { n: 4 })];
+assert(g.act(0, { type: 'play', cardId: zer.id }).ok);
+assert.strictEqual(g.phase, 'roundEnd');
+assert.strictEqual(g.summary.winner, 1, 'player 1 received the empty hand');
 console.log('ALL RULE TESTS PASSED');

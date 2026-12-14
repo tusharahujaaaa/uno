@@ -536,6 +536,17 @@ class Game {
       this.cur = this.step(pi, k);
       return this.fin();
     }
+    {
+      // a 7 / 0 swap can leave somebody else with an empty hand: they win
+      const other = this.activeIdx().find((i) => i !== pi && i !== this.winPending && this.players[i].hand.length === 0);
+      if (other != null) {
+        this.await = null;
+        this.say(`${this.nm(other)} ends up with no cards!`);
+        if (this.rules.playUntilLast && this.activeIdx().length > 2) { this.finishPlayer(other); this.cur = this.step(pi, k); return this.fin(); }
+        this.endRound(other);
+        return this.fin();
+      }
+    }
     if (p.hand.length === 0 && this.pending && this.pending.kind === 'n' && this.players[this.step(pi, 1)].hand.some((c) => this.canStack(c))) {
       // last card is a draw card and the next player can counter it: the round is not over yet.
       // If the penalty gets accepted while this player still has no cards they win; if it comes back round to them they must draw it.
