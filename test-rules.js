@@ -165,4 +165,15 @@ g.players[2].hand = [C('green', 'num', { n: 3 }), C('green', 'num', { n: 4 })];
 assert(g.act(0, { type: 'play', cardId: zer.id }).ok);
 assert.strictEqual(g.phase, 'roundEnd');
 assert.strictEqual(g.summary.winner, 1, 'player 1 received the empty hand');
+
+// --- UNO catch window only opens once the player's turn is complete (not while they still have to choose a colour)
+g = setup('nomercy', Object.assign(defaultRules('nomercy'), { rouletteByPlayer: false }), 3);
+const rl = C('wild', 'roulette');
+g.players[0].hand = [rl, C('green', 'num', { n: 9 })];
+g.players[1].hand = [C('green', 'num', { n: 2 }), C('green', 'num', { n: 3 })];
+g.players[0].last = null;
+assert(g.act(0, { type: 'play', cardId: rl.id }).ok);
+if (g.await) {
+  assert(!g.view(1).vulnerable.includes(0), 'no catch while the roulette colour is still being chosen');
+}
 console.log('ALL RULE TESTS PASSED');

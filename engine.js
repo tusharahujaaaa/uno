@@ -717,10 +717,12 @@ class Game {
     return { error: 'Nothing to call right now' };
   }
 
+  midTurn(i) { return !!this.await && (this.await.player === i || this.await.by === i); }
+
   afterAction() {
     this.players.forEach((p, i) => {
       if (p.hand.length !== 1) { p.called = false; p.flagged = false; }
-      else if (!p.called && !p.flagged) {
+      else if (!p.called && !p.flagged && !this.midTurn(i)) { // not while they are still mid-turn (e.g. choosing a colour)
         p.flagged = true;
         if (p.bot && Math.random() < 0.85) p.called = true;
         else this.vuln.push(i);
@@ -820,7 +822,7 @@ class Game {
       drew: mine ? this.drew : null,
       colors: this.colors(),
       sevenZero: this.rules.sevenZero,
-      vulnerable: this.vuln.filter((i) => i !== pi && this.players[i].hand.length === 1 && !this.players[i].called),
+      vulnerable: this.vuln.filter((i) => i !== pi && this.players[i].hand.length === 1 && !this.players[i].called && !this.midTurn(i)),
       log: this.log.slice(-40), logN: this.logCount || 0, lastPlay: this.lastPlay || null,
       summary: this.summary,
       gameWinner: this.gameWinner,
